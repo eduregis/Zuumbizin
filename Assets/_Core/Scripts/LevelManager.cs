@@ -5,8 +5,6 @@ namespace ZoombieBoy.Core {
         [Header("References")]
         [SerializeField] private MapData mapData;
         [SerializeField] private Transform levelRoot;
-        [SerializeField] private GameObject floorPrefab; // Square 2D com rotação 90 no X
-        [SerializeField] private GameObject wallPrefab;  // Square 2D com Billboard
         [SerializeField] private GameObject playerPrefab;
 
         [Header("Grid")]
@@ -40,19 +38,23 @@ namespace ZoombieBoy.Core {
             // 3. Build the grid
             for (int r = 0; r < mapData.Rows; r++) {
                 for (int c = 0; c < mapData.Columns; c++) {
-                    Vector3 pos = CellToWorld(r, c);
-                    TileType tile = mapData.GetTile(r, c);
+                    TileData tileData = mapData.GetTile(r, c);
 
-                    // Always instantiate the floor first
-                    if (floorPrefab != null) {
-                        GameObject floorInstance = Instantiate(floorPrefab, pos, floorPrefab.transform.rotation, levelRoot);
+                    // If the cell is empty, skip drawing
+                    if (tileData == null) continue;
+
+                    Vector3 pos = CellToWorld(r, c);
+
+                    // Check if we need to instantiate a floor below this tile
+                    if (tileData.hasFloorBelow && mapData.DefaultFloor != null && mapData.DefaultFloor.prefab != null) {
+                        GameObject floorInstance = Instantiate(mapData.DefaultFloor.prefab, pos, mapData.DefaultFloor.prefab.transform.rotation, levelRoot);
                         floorInstance.name = $"Floor_{r}_{c}";
                     }
 
-                    // If it's a wall, instantiate the wall on top
-                    if (tile == TileType.Wall && wallPrefab != null) {
-                        GameObject wallInstance = Instantiate(wallPrefab, pos, Quaternion.identity, levelRoot);
-                        wallInstance.name = $"Wall_{r}_{c}";
+                    // Instantiate the main tile
+                    if (tileData.prefab != null) {
+                        GameObject instance = Instantiate(tileData.prefab, pos, tileData.prefab.transform.rotation, levelRoot);
+                        instance.name = $"Tile_{r}_{c}_{tileData.name}";
                     }
                 }
             }
@@ -90,7 +92,10 @@ namespace ZoombieBoy.Core {
         }
 
         public bool IsWalkable(int row, int col) {
-            return mapData != null && mapData.GetTile(row, col) == TileType.Floor;
+            if (mapData == null) return false;
+
+            TileData tile = mapData.GetTile(row, col);
+            return tile != null && !tile.block;
         }
     }
 }

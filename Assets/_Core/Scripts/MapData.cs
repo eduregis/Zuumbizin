@@ -2,88 +2,77 @@ using System.Collections.Generic;
 using UnityEngine;
 
 namespace ZoombieBoy.Core {
-    public enum TileType {
-        Floor,
-        Wall
-    }
-
     [CreateAssetMenu(fileName = "NewMap", menuName = "Puzzle/Map Data")]
     public class MapData : ScriptableObject {
-        [SerializeField]
-        private List<TileType> grid = new List<TileType>();
+        [Header("Palette Configuration")]
+        [SerializeField] private List<TileData> palette = new List<TileData>();
+        public List<TileData> Palette => palette;
 
-        [SerializeField]
-        private int rows = 0;
+        [Header("Settings")]
+        [SerializeField] private TileData defaultFloor; // Reference to the Floor TileData
+        public TileData DefaultFloor => defaultFloor;
 
-        [SerializeField]
-        private int columns = 0;
+        [Header("Grid Data")]
+        [SerializeField] private List<TileData> grid = new List<TileData>();
+        [SerializeField] private int rows = 0;
+        [SerializeField] private int columns = 0;
 
         [Header("Player Spawn")]
-        [SerializeField]
-        private Vector2Int spawnCell = Vector2Int.zero;
+        [SerializeField] private Vector2Int spawnCell = Vector2Int.zero;
 
         public int Rows => rows;
         public int Columns => columns;
         public Vector2Int SpawnCell => spawnCell;
 
-        public TileType GetTile(int row, int col) {
+        public TileData GetTile(int row, int col) {
             if (row < 0 || row >= rows || col < 0 || col >= columns)
-                return TileType.Wall;
-
+                return null;
             int index = (row * columns) + col;
             return grid[index];
         }
 
-        public void SetTile(int row, int col, TileType type) {
+        public void SetTile(int row, int col, TileData tile) {
             if (row < 0 || row >= rows || col < 0 || col >= columns) return;
-
             int index = (row * columns) + col;
-            grid[index] = type;
+            grid[index] = tile;
+        }
+
+        public void ClearTile(int row, int col) {
+            SetTile(row, col, null);
         }
 
         public void SetSpawn(int row, int col) {
             if (row < 0 || row >= rows || col < 0 || col >= columns) return;
-            if (GetTile(row, col) != TileType.Floor) return;
+            TileData tile = GetTile(row, col);
+            if (tile == null || tile.block) return;
             spawnCell = new Vector2Int(row, col);
         }
 
         public void AddRow() {
             int newCols = Mathf.Max(columns, 1);
-            if (columns == 0) columns = newCols; // First row initializes columns
-
-            for (int c = 0; c < columns; c++) {
-                grid.Add(TileType.Floor);
-            }
+            if (columns == 0) columns = newCols;
+            for (int c = 0; c < columns; c++) grid.Add(null);
             rows++;
         }
 
         public void RemoveRow() {
             if (rows <= 1) return;
-
-            // Remove the last 'columns' items
             grid.RemoveRange(grid.Count - columns, columns);
             rows--;
             ClampSpawn();
         }
 
         public void AddColumn() {
-            if (rows == 0) {
-                AddRow();
-                return;
-            }
-
-            // Insert a new floor tile at the end of each row
+            if (rows == 0) { AddRow(); return; }
             for (int r = rows - 1; r >= 0; r--) {
-                int insertIndex = (r * columns) + columns; // End of current row
-                grid.Insert(insertIndex, TileType.Floor);
+                int insertIndex = (r * columns) + columns;
+                grid.Insert(insertIndex, null);
             }
             columns++;
         }
 
         public void RemoveColumn() {
             if (columns <= 1) return;
-
-            // Remove the last element of each row
             for (int r = rows - 1; r >= 0; r--) {
                 int removeIndex = (r * columns) + (columns - 1);
                 grid.RemoveAt(removeIndex);
