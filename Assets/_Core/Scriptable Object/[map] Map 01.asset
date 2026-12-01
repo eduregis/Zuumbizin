@@ -30,7 +30,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 3e9ae78569f7d424ba2fafa4ce03d9ba, type: 2}
   - {fileID: 11400000, guid: 3e9ae78569f7d424ba2fafa4ce03d9ba, type: 2}
   - {fileID: 11400000, guid: 3e9ae78569f7d424ba2fafa4ce03d9ba, type: 2}
-  - {fileID: 11400000, guid: 3e9ae78569f7d424ba2fafa4ce03d9ba, type: 2}
+  - {fileID: 11400000, guid: 6ad3b866d1b741e4c91b2daa6e617998, type: 2}
   - {fileID: 11400000, guid: f80dc576e571c404ab60c7b4c7e4d791, type: 2}
   - {fileID: 11400000, guid: 3e9ae78569f7d424ba2fafa4ce03d9ba, type: 2}
   - {fileID: 11400000, guid: 3e9ae78569f7d424ba2fafa4ce03d9ba, type: 2}
@@ -64,4 +64,4 @@ MonoBehaviour:
   - {fileID: 0}
   rows: 4
   columns: 5
-  spawnCell: {x: 1, y: 1}
+  spawnCell: {x: 0, y: 1}
