@@ -2,91 +2,100 @@ using System.Collections.Generic;
 using UnityEngine;
 
 namespace ZoombieBoy.Core {
-    public enum TileType {
-        Floor,
-        Wall
-    }
-
-    [CreateAssetMenu(fileName = "NewMap", menuName = "Puzzle/Map Data")]
+    [CreateAssetMenu(fileName = "[map] New Map", menuName = "Puzzle/Map Data")]
     public class MapData : ScriptableObject {
-        [SerializeField]
-        private List<TileType> grid = new List<TileType>();
+        [Header("Palettes")]
+        [SerializeField] private List<TileData> scenarioPalette = new List<TileData>();
+        [SerializeField] private List<TileData> objectPalette = new List<TileData>();
 
-        [SerializeField]
-        private int rows = 0;
+        public List<TileData> ScenarioPalette => scenarioPalette;
+        public List<TileData> ObjectPalette => objectPalette;
 
-        [SerializeField]
-        private int columns = 0;
+        [Header("Settings")]
+        [SerializeField] private TileData defaultFloor;
+        public TileData DefaultFloor => defaultFloor;
+
+        [Header("Grid Data")]
+        [SerializeField] private List<TileData> scenarioGrid = new List<TileData>();
+        [SerializeField] private List<TileData> objectGrid = new List<TileData>();
+
+        [SerializeField] private int rows = 0;
+        [SerializeField] private int columns = 0;
 
         [Header("Player Spawn")]
-        [SerializeField]
-        private Vector2Int spawnCell = Vector2Int.zero;
+        [SerializeField] private Vector2Int spawnCell = Vector2Int.zero;
 
         public int Rows => rows;
         public int Columns => columns;
         public Vector2Int SpawnCell => spawnCell;
 
-        public TileType GetTile(int row, int col) {
-            if (row < 0 || row >= rows || col < 0 || col >= columns)
-                return TileType.Wall;
-
-            int index = (row * columns) + col;
-            return grid[index];
+        public TileData GetScenario(int r, int c) {
+            if (r < 0 || r >= rows || c < 0 || c >= columns) return null;
+            return scenarioGrid[(r * columns) + c];
         }
 
-        public void SetTile(int row, int col, TileType type) {
-            if (row < 0 || row >= rows || col < 0 || col >= columns) return;
-
-            int index = (row * columns) + col;
-            grid[index] = type;
+        public TileData GetObject(int r, int c) {
+            if (r < 0 || r >= rows || c < 0 || c >= columns) return null;
+            return objectGrid[(r * columns) + c];
         }
 
-        public void SetSpawn(int row, int col) {
-            if (row < 0 || row >= rows || col < 0 || col >= columns) return;
-            if (GetTile(row, col) != TileType.Floor) return;
-            spawnCell = new Vector2Int(row, col);
+        public void SetScenario(int r, int c, TileData tile) {
+            if (r < 0 || r >= rows || c < 0 || c >= columns) return;
+            scenarioGrid[(r * columns) + c] = tile;
+        }
+
+        public void SetObject(int r, int c, TileData tile) {
+            if (r < 0 || r >= rows || c < 0 || c >= columns) return;
+            objectGrid[(r * columns) + c] = tile;
+        }
+
+        public void SetSpawn(int r, int c) {
+            if (r < 0 || r >= rows || c < 0 || c >= columns) return;
+
+            TileData scen = GetScenario(r, c);
+            TileData obj = GetObject(r, c);
+
+            // Must have a scenario, cannot be a blocking scenario, and cannot be inside an object
+            if (scen == null || scen.block) return;
+            if (obj != null) return;
+
+            spawnCell = new Vector2Int(r, c);
         }
 
         public void AddRow() {
             int newCols = Mathf.Max(columns, 1);
-            if (columns == 0) columns = newCols; // First row initializes columns
-
+            if (columns == 0) columns = newCols;
             for (int c = 0; c < columns; c++) {
-                grid.Add(TileType.Floor);
+                scenarioGrid.Add(null);
+                objectGrid.Add(null);
             }
             rows++;
         }
 
         public void RemoveRow() {
             if (rows <= 1) return;
-
-            // Remove the last 'columns' items
-            grid.RemoveRange(grid.Count - columns, columns);
+            scenarioGrid.RemoveRange(scenarioGrid.Count - columns, columns);
+            objectGrid.RemoveRange(objectGrid.Count - columns, columns);
             rows--;
             ClampSpawn();
         }
 
         public void AddColumn() {
-            if (rows == 0) {
-                AddRow();
-                return;
-            }
-
-            // Insert a new floor tile at the end of each row
+            if (rows == 0) { AddRow(); return; }
             for (int r = rows - 1; r >= 0; r--) {
-                int insertIndex = (r * columns) + columns; // End of current row
-                grid.Insert(insertIndex, TileType.Floor);
+                int insertIndex = (r * columns) + columns;
+                scenarioGrid.Insert(insertIndex, null);
+                objectGrid.Insert(insertIndex, null);
             }
             columns++;
         }
 
         public void RemoveColumn() {
             if (columns <= 1) return;
-
-            // Remove the last element of each row
             for (int r = rows - 1; r >= 0; r--) {
                 int removeIndex = (r * columns) + (columns - 1);
-                grid.RemoveAt(removeIndex);
+                scenarioGrid.RemoveAt(removeIndex);
+                objectGrid.RemoveAt(removeIndex);
             }
             columns--;
             ClampSpawn();

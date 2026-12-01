@@ -1,70 +1,77 @@
+using System.Collections;
 using UnityEngine;
 
 namespace ZoombieBoy.Core {
+    public enum MoveResult {
+        Blocked,    // Cannot move
+        Walk,       // Can move freely
+        PushOnly    // Cannot walk, but the object was pushed (player stays in place)
+    }
+
     public class LevelManager : MonoBehaviour {
         [Header("References")]
         [SerializeField] private MapData mapData;
         [SerializeField] private Transform levelRoot;
-        [SerializeField] private GameObject floorPrefab; // Square 2D com rotação 90 no X
-        [SerializeField] private GameObject wallPrefab;  // Square 2D com Billboard
         [SerializeField] private GameObject playerPrefab;
 
         [Header("Grid")]
         [SerializeField] private float cellSize = 1f;
         [SerializeField] private float playerYOffset = 0.05f;
 
-        public MapData MapData => mapData;
-        public float CellSize => cellSize;
+        // Runtime Grid Data (Copied from MapData to avoid modifying the SO at runtime)
+        private TileData[,] runtimeScenario;
+        private TileData[,] runtimeObjects;
+
+        // Carrying State
+        private TileData carriedItem = null;
+        private GameObject carriedItemVisual = null;
 
         private void Start() {
+            InitializeRuntimeGrid();
             BuildLevel();
+        }
+
+        private void InitializeRuntimeGrid() {
+            if (mapData == null) return;
+
+            runtimeScenario = new TileData[mapData.Rows, mapData.Columns];
+            runtimeObjects = new TileData[mapData.Rows, mapData.Columns];
+
+            for (int r = 0; r < mapData.Rows; r++) {
+                for (int c = 0; c < mapData.Columns; c++) {
+                    runtimeScenario[r, c] = mapData.GetScenario(r, c);
+                    runtimeObjects[r, c] = mapData.GetObject(r, c);
+                }
+            }
         }
 
         public void BuildLevel() {
             if (mapData == null) return;
 
-            // 1. Clear old tiles
+            // Clear old tiles
             if (levelRoot != null) {
                 for (int i = levelRoot.childCount - 1; i >= 0; i--)
                     Destroy(levelRoot.GetChild(i).gameObject);
             }
 
-            // 2. Center the map
+            // Center the map
             float centerRow = (mapData.Rows - 1) / 2f;
             float centerCol = (mapData.Columns - 1) / 2f;
-
             if (levelRoot != null) {
                 levelRoot.position = new Vector3(-centerCol * cellSize, 0f, centerRow * cellSize);
             }
 
-            // 3. Build the grid
+            // Build all tiles (Scenario + Objects)
             for (int r = 0; r < mapData.Rows; r++) {
                 for (int c = 0; c < mapData.Columns; c++) {
-                    Vector3 pos = CellToWorld(r, c);
-                    TileType tile = mapData.GetTile(r, c);
-
-                    // Always instantiate the floor first
-                    if (floorPrefab != null) {
-                        GameObject floorInstance = Instantiate(floorPrefab, pos, floorPrefab.transform.rotation, levelRoot);
-                        floorInstance.name = $"Floor_{r}_{c}";
-                    }
-
-                    // If it's a wall, instantiate the wall on top
-                    if (tile == TileType.Wall && wallPrefab != null) {
-                        GameObject wallInstance = Instantiate(wallPrefab, pos, Quaternion.identity, levelRoot);
-                        wallInstance.name = $"Wall_{r}_{c}";
-                    }
+                    BuildTileAt(r, c);
                 }
             }
 
-            // 4. Spawn the Player
+            // Spawn Player
             if (playerPrefab != null) {
                 Vector2Int spawn = mapData.SpawnCell;
-
-                if (!IsWalkable(spawn.x, spawn.y)) {
-                    Debug.LogWarning("LevelManager: Spawn cell is not walkable, defaulting to (0,0).");
-                    spawn = Vector2Int.zero;
-                }
+                if (!IsWalkable(spawn.x, spawn.y)) spawn = Vector2Int.zero;
 
                 Vector3 spawnPos = CellToWorld(spawn.x, spawn.y);
                 spawnPos.y += playerYOffset;
@@ -73,10 +80,157 @@ namespace ZoombieBoy.Core {
                 playerInstance.transform.SetParent(levelRoot);
 
                 GridMovement movement = playerInstance.GetComponent<GridMovement>();
-                if (movement != null) {
-                    movement.Setup(this);
+                if (movement != null) movement.Setup(this);
+            }
+        }
+
+        private void BuildTileAt(int r, int c) {
+            Vector3 pos = CellToWorld(r, c);
+
+            // 1. Draw Default Floor if needed (e.g., under a wall)
+            TileData scenario = runtimeScenario[r, c];
+            if (scenario != null && scenario.hasFloorBelow && mapData.DefaultFloor != null && mapData.DefaultFloor.prefab != null) {
+                GameObject floor = Instantiate(mapData.DefaultFloor.prefab, pos, mapData.DefaultFloor.prefab.transform.rotation, levelRoot);
+                floor.name = $"DefaultFloor_{r}_{c}";
+            }
+
+            // 2. Draw Scenario
+            if (scenario != null && scenario.prefab != null) {
+                GameObject instance = Instantiate(scenario.prefab, pos, scenario.prefab.transform.rotation, levelRoot);
+                instance.name = $"Scenario_{r}_{c}_{scenario.name}";
+            }
+
+            // 3. Draw Object
+            TileData obj = runtimeObjects[r, c];
+            if (obj != null && obj.prefab != null) {
+                GameObject instance = Instantiate(obj.prefab, pos, obj.prefab.transform.rotation, levelRoot);
+                instance.name = $"Object_{r}_{c}_{obj.name}";
+            }
+        }
+
+        // Called by GridMovement to validate movement and handle pushing
+        public MoveResult TryMove(Vector2Int from, Vector2Int to) {
+            if (to.x < 0 || to.x >= mapData.Rows || to.y < 0 || to.y >= mapData.Columns) return MoveResult.Blocked;
+
+            TileData targetScen = runtimeScenario[to.x, to.y];
+            TileData targetObj = runtimeObjects[to.x, to.y];
+
+            // 1. Check scenario (cannot walk into walls, water, or empty space)
+            if (targetScen == null || targetScen.block) return MoveResult.Blocked;
+
+            // 2. Check if there's an object in the way
+            if (targetObj != null) {
+                // If it's pushable, try to push it
+                if (targetObj.isPushable) {
+                    Vector2Int pushTo = to + (to - from); // The cell behind the object
+
+                    if (CanPushTo(pushTo)) {
+                        StartCoroutine(PushRoutine(to, pushTo));
+                        return MoveResult.PushOnly; // Tell player to wait, object is moving
+                    }
+                }
+                return MoveResult.Blocked; // Object is blocking and cannot be pushed
+            }
+
+            return MoveResult.Walk; // Path is clear
+        }
+
+        private bool CanPushTo(Vector2Int pos) {
+            if (pos.x < 0 || pos.x >= mapData.Rows || pos.y < 0 || pos.y >= mapData.Columns) return false;
+
+            TileData scen = runtimeScenario[pos.x, pos.y];
+            TileData obj = runtimeObjects[pos.x, pos.y];
+
+            // Can only push onto clear, non-blocking floor
+            if (scen == null || scen.block) return false;
+            if (obj != null) return false;
+
+            return true;
+        }
+
+        private IEnumerator PushRoutine(Vector2Int from, Vector2Int to) {
+            TileData pushable = runtimeObjects[from.x, from.y];
+
+            // Update data immediately so logic doesn't overlap
+            runtimeObjects[to.x, to.y] = pushable;
+            runtimeObjects[from.x, from.y] = null;
+
+            // Find the visual object to animate
+            Transform visualObj = levelRoot.Find($"Object_{from.x}_{from.y}_{pushable.name}");
+            if (visualObj == null) yield break;
+
+            // Rename immediately so it's tracked correctly if interrupted
+            visualObj.name = $"Object_{to.x}_{to.y}_{pushable.name}";
+
+            Vector3 startPos = visualObj.position;
+            Vector3 endPos = CellToWorld(to.x, to.y);
+
+            // Match the player's step duration (0.18s)
+            float duration = 0.18f;
+            float t = 0f;
+
+            while (t < 1f) {
+                t += Time.deltaTime / duration;
+                visualObj.position = Vector3.Lerp(startPos, endPos, Mathf.Clamp01(t));
+                yield return null;
+            }
+
+            visualObj.position = endPos;
+        }
+
+        // Called by GridMovement when the player presses Space/Enter
+        public void HandleInteraction(Transform player, Vector2Int currentPos, Vector2Int targetPos) {
+            if (targetPos.x < 0 || targetPos.x >= mapData.Rows || targetPos.y < 0 || targetPos.y >= mapData.Columns) return;
+
+            TileData targetObj = runtimeObjects[targetPos.x, targetPos.y];
+            TileData targetScen = runtimeScenario[targetPos.x, targetPos.y];
+
+            if (carriedItem == null) {
+                // --- PICK UP LOGIC ---
+                // Can only pick up PortableItems that are not meant to be pushed
+                if (targetObj != null && targetObj.type == TileType.PortableItem && !targetObj.isPushable) {
+                    carriedItem = targetObj;
+                    runtimeObjects[targetPos.x, targetPos.y] = null;
+
+                    RebuildTileAt(targetPos.x, targetPos.y);
+                    UpdateVisualCarry(player);
+                }
+            } else {
+                // --- PLACE DOWN LOGIC ---
+                if (targetObj == null && targetScen != null && targetScen.isPlaceableArea) {
+                    bool isWater = targetScen.type == TileType.Water;
+
+                    if (!isWater || carriedItem.placeableInWater) {
+                        runtimeObjects[targetPos.x, targetPos.y] = carriedItem;
+                        RebuildTileAt(targetPos.x, targetPos.y);
+
+                        carriedItem = null;
+                        if (carriedItemVisual != null) Destroy(carriedItemVisual);
+                    }
                 }
             }
+        }
+
+        private void UpdateVisualCarry(Transform player) {
+            if (carriedItemVisual != null) Destroy(carriedItemVisual);
+
+            if (carriedItem != null && carriedItem.prefab != null) {
+                carriedItemVisual = Instantiate(carriedItem.prefab, player);
+                carriedItemVisual.transform.localPosition = new Vector3(0, 1.5f, 0); // Carry above head
+            }
+        }
+
+        private void RebuildTileAt(int r, int c) {
+            // Destroy any visual object currently at this cell
+            foreach (Transform child in levelRoot) {
+                if (child.name.StartsWith($"DefaultFloor_{r}_{c}") ||
+                    child.name.StartsWith($"Scenario_{r}_{c}") ||
+                    child.name.StartsWith($"Object_{r}_{c}")) {
+                    Destroy(child.gameObject);
+                }
+            }
+            // Rebuild the visuals from the updated runtime grid
+            BuildTileAt(r, c);
         }
 
         public Vector3 CellToWorld(int row, int col) {
@@ -90,7 +244,15 @@ namespace ZoombieBoy.Core {
         }
 
         public bool IsWalkable(int row, int col) {
-            return mapData != null && mapData.GetTile(row, col) == TileType.Floor;
+            if (runtimeScenario == null || row < 0 || row >= mapData.Rows || col < 0 || col >= mapData.Columns) return false;
+
+            TileData scen = runtimeScenario[row, col];
+            TileData obj = runtimeObjects[row, col];
+
+            if (scen == null || scen.block) return false;
+            if (obj != null && obj.block) return false;
+
+            return true;
         }
     }
 }

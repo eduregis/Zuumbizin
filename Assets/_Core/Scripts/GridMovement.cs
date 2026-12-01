@@ -9,29 +9,46 @@ namespace ZoombieBoy.Core {
 
         private bool isMoving;
         private Vector2Int pendingDirection = Vector2Int.zero;
+        private Vector2Int facingDirection = new Vector2Int(1, 0);
 
-        // Called by LevelManager right after instantiating the player
+        public float StepDuration => stepDuration;
+
         public void Setup(LevelManager manager) {
             levelManager = manager;
         }
 
-        public void OnMove(InputValue value) {
+        private void Update() {
             if (isMoving || levelManager == null) return;
 
-            Vector2 input = value.Get<Vector2>();
+            var keyboard = Keyboard.current;
+            if (keyboard == null) return;
+
             Vector2Int dir = Vector2Int.zero;
 
-            // Left / Right
-            if (Mathf.Abs(input.x) > Mathf.Abs(input.y))
-                dir = new Vector2Int(0, input.x > 0 ? 1 : -1);
-            // Up / Down
-            else if (Mathf.Abs(input.y) > 0.1f)
-                dir = new Vector2Int(input.y > 0 ? -1 : 1, 0); // W (-1) e S (+1)
+            if (keyboard.wKey.wasPressedThisFrame || keyboard.upArrowKey.wasPressedThisFrame)
+                dir = new Vector2Int(-1, 0);
+            else if (keyboard.sKey.wasPressedThisFrame || keyboard.downArrowKey.wasPressedThisFrame)
+                dir = new Vector2Int(1, 0);
+            else if (keyboard.aKey.wasPressedThisFrame || keyboard.leftArrowKey.wasPressedThisFrame)
+                dir = new Vector2Int(0, -1);
+            else if (keyboard.dKey.wasPressedThisFrame || keyboard.rightArrowKey.wasPressedThisFrame)
+                dir = new Vector2Int(0, 1);
 
-            if (dir == Vector2Int.zero) return;
+            if (dir != Vector2Int.zero) {
+                pendingDirection = dir;
+                facingDirection = dir;
+                TryStep();
+            }
 
-            pendingDirection = dir;
-            TryStep();
+            if (keyboard.spaceKey.wasPressedThisFrame || keyboard.enterKey.wasPressedThisFrame) {
+                OnInteract();
+            }
+        }
+
+        private void OnInteract() {
+            Vector2Int currentPos = levelManager.WorldToCell(transform.position);
+            Vector2Int targetPos = currentPos + facingDirection;
+            levelManager.HandleInteraction(transform, currentPos, targetPos);
         }
 
         private void TryStep() {
@@ -40,16 +57,22 @@ namespace ZoombieBoy.Core {
             Vector2Int current = levelManager.WorldToCell(transform.position);
             Vector2Int target = current + pendingDirection;
 
-            if (!levelManager.IsWalkable(target.x, target.y)) return;
+            MoveResult result = levelManager.TryMove(current, target);
 
-            StartCoroutine(StepRoutine(current, target));
+            if (result == MoveResult.Walk) {
+                StartCoroutine(StepRoutine(current, target));
+            } else if (result == MoveResult.PushOnly) {
+                // Player stays in place, but we lock input while the box moves
+                StartCoroutine(WaitForPushRoutine());
+            }
         }
 
         private IEnumerator StepRoutine(Vector2Int from, Vector2Int to) {
             isMoving = true;
 
-            Vector3 startPos = levelManager.CellToWorld(from.x, from.y);
+            Vector3 startPos = transform.position;
             Vector3 endPos = levelManager.CellToWorld(to.x, to.y);
+            endPos.y = startPos.y; // Keep Y offset
 
             float t = 0f;
             while (t < 1f) {
@@ -59,6 +82,12 @@ namespace ZoombieBoy.Core {
             }
 
             transform.position = endPos;
+            isMoving = false;
+        }
+
+        private IEnumerator WaitForPushRoutine() {
+            isMoving = true; // Lock input for the duration of the push
+            yield return new WaitForSeconds(stepDuration);
             isMoving = false;
         }
     }
