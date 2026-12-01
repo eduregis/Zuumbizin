@@ -15,5 +15,8 @@ MonoBehaviour:
   type: 1
   block: 1
   hasFloorBelow: 1
+  isPlaceableArea: 0
+  placeableInWater: 0
+  hasWaterBelow: 0
   prefab: {fileID: 1002781802433500936, guid: f49210b5f91c763419a72ab13c281e3f, type: 3}
   icon: {fileID: 21300000, guid: 15a3eb66b890b5e4bb9f1bfee0bb1bf5, type: 3}

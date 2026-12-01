@@ -443,7 +443,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3599c3c39053677408c8b882cfa9e93e, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ZoombieBoy.Core.LevelManager
-  mapData: {fileID: 11400000, guid: 6a8c14e4d71184e4a941709977d1015c, type: 2}
+  mapData: {fileID: 11400000, guid: bdbbfda41180b0d4da8dd93a18d8cb94, type: 2}
   levelRoot: {fileID: 803361015}
   playerPrefab: {fileID: 3918268633682222665, guid: 220c93e887bb88640858b0851ca683be, type: 3}
   cellSize: 1

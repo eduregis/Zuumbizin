@@ -9,29 +9,52 @@ namespace ZoombieBoy.Core {
 
         private bool isMoving;
         private Vector2Int pendingDirection = Vector2Int.zero;
+        private Vector2Int facingDirection = new Vector2Int(1, 0); // Default to Right
 
-        // Called by LevelManager right after instantiating the player
         public void Setup(LevelManager manager) {
             levelManager = manager;
         }
 
-        public void OnMove(InputValue value) {
+        private void Update() {
             if (isMoving || levelManager == null) return;
 
-            Vector2 input = value.Get<Vector2>();
+            var keyboard = Keyboard.current;
+            if (keyboard == null) {
+                Debug.LogWarning("Keyboard not found!");
+                return;
+            }
+
             Vector2Int dir = Vector2Int.zero;
 
-            // Left / Right
-            if (Mathf.Abs(input.x) > Mathf.Abs(input.y))
-                dir = new Vector2Int(0, input.x > 0 ? 1 : -1);
-            // Up / Down
-            else if (Mathf.Abs(input.y) > 0.1f)
-                dir = new Vector2Int(input.y > 0 ? -1 : 1, 0); // W (-1) e S (+1)
+            // Read Movement (Using W/S/A/D and Arrows)
+            if (keyboard.wKey.wasPressedThisFrame || keyboard.upArrowKey.wasPressedThisFrame)
+                dir = new Vector2Int(-1, 0); // Up
+            else if (keyboard.sKey.wasPressedThisFrame || keyboard.downArrowKey.wasPressedThisFrame)
+                dir = new Vector2Int(1, 0);  // Down
+            else if (keyboard.aKey.wasPressedThisFrame || keyboard.leftArrowKey.wasPressedThisFrame)
+                dir = new Vector2Int(0, -1); // Left
+            else if (keyboard.dKey.wasPressedThisFrame || keyboard.rightArrowKey.wasPressedThisFrame)
+                dir = new Vector2Int(0, 1);  // Right
 
-            if (dir == Vector2Int.zero) return;
+            // If a direction was pressed, try to step
+            if (dir != Vector2Int.zero) {
+                pendingDirection = dir;
+                facingDirection = dir;
+                TryStep();
+            }
 
-            pendingDirection = dir;
-            TryStep();
+            // Read Interact
+            if (keyboard.spaceKey.wasPressedThisFrame || keyboard.enterKey.wasPressedThisFrame) {
+                OnInteract();
+            }
+        }
+
+        private void OnInteract() {
+            Vector2Int currentPos = levelManager.WorldToCell(transform.position);
+            Vector2Int targetPos = currentPos + facingDirection;
+
+            Debug.Log($"Interact pressed! Checking cell: {targetPos.x}, {targetPos.y}");
+            levelManager.HandleInteraction(transform, currentPos, targetPos);
         }
 
         private void TryStep() {
@@ -40,7 +63,10 @@ namespace ZoombieBoy.Core {
             Vector2Int current = levelManager.WorldToCell(transform.position);
             Vector2Int target = current + pendingDirection;
 
-            if (!levelManager.IsWalkable(target.x, target.y)) return;
+            if (!levelManager.IsWalkable(target.x, target.y)) {
+                Debug.Log($"Blocked! Cannot walk to {target.x}, {target.y}");
+                return;
+            }
 
             StartCoroutine(StepRoutine(current, target));
         }
@@ -50,6 +76,10 @@ namespace ZoombieBoy.Core {
 
             Vector3 startPos = levelManager.CellToWorld(from.x, from.y);
             Vector3 endPos = levelManager.CellToWorld(to.x, to.y);
+
+            // Keep the Y offset from the player
+            startPos.y = transform.position.y;
+            endPos.y = transform.position.y;
 
             float t = 0f;
             while (t < 1f) {
