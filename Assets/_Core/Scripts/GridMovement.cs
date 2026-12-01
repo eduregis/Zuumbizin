@@ -9,7 +9,9 @@ namespace ZoombieBoy.Core {
 
         private bool isMoving;
         private Vector2Int pendingDirection = Vector2Int.zero;
-        private Vector2Int facingDirection = new Vector2Int(1, 0); // Default to Right
+        private Vector2Int facingDirection = new Vector2Int(1, 0);
+
+        public float StepDuration => stepDuration;
 
         public void Setup(LevelManager manager) {
             levelManager = manager;
@@ -19,31 +21,25 @@ namespace ZoombieBoy.Core {
             if (isMoving || levelManager == null) return;
 
             var keyboard = Keyboard.current;
-            if (keyboard == null) {
-                Debug.LogWarning("Keyboard not found!");
-                return;
-            }
+            if (keyboard == null) return;
 
             Vector2Int dir = Vector2Int.zero;
 
-            // Read Movement (Using W/S/A/D and Arrows)
             if (keyboard.wKey.wasPressedThisFrame || keyboard.upArrowKey.wasPressedThisFrame)
-                dir = new Vector2Int(-1, 0); // Up
+                dir = new Vector2Int(-1, 0);
             else if (keyboard.sKey.wasPressedThisFrame || keyboard.downArrowKey.wasPressedThisFrame)
-                dir = new Vector2Int(1, 0);  // Down
+                dir = new Vector2Int(1, 0);
             else if (keyboard.aKey.wasPressedThisFrame || keyboard.leftArrowKey.wasPressedThisFrame)
-                dir = new Vector2Int(0, -1); // Left
+                dir = new Vector2Int(0, -1);
             else if (keyboard.dKey.wasPressedThisFrame || keyboard.rightArrowKey.wasPressedThisFrame)
-                dir = new Vector2Int(0, 1);  // Right
+                dir = new Vector2Int(0, 1);
 
-            // If a direction was pressed, try to step
             if (dir != Vector2Int.zero) {
                 pendingDirection = dir;
                 facingDirection = dir;
                 TryStep();
             }
 
-            // Read Interact
             if (keyboard.spaceKey.wasPressedThisFrame || keyboard.enterKey.wasPressedThisFrame) {
                 OnInteract();
             }
@@ -52,8 +48,6 @@ namespace ZoombieBoy.Core {
         private void OnInteract() {
             Vector2Int currentPos = levelManager.WorldToCell(transform.position);
             Vector2Int targetPos = currentPos + facingDirection;
-
-            Debug.Log($"Interact pressed! Checking cell: {targetPos.x}, {targetPos.y}");
             levelManager.HandleInteraction(transform, currentPos, targetPos);
         }
 
@@ -63,23 +57,22 @@ namespace ZoombieBoy.Core {
             Vector2Int current = levelManager.WorldToCell(transform.position);
             Vector2Int target = current + pendingDirection;
 
-            if (!levelManager.IsWalkable(target.x, target.y)) {
-                Debug.Log($"Blocked! Cannot walk to {target.x}, {target.y}");
-                return;
-            }
+            MoveResult result = levelManager.TryMove(current, target);
 
-            StartCoroutine(StepRoutine(current, target));
+            if (result == MoveResult.Walk) {
+                StartCoroutine(StepRoutine(current, target));
+            } else if (result == MoveResult.PushOnly) {
+                // Player stays in place, but we lock input while the box moves
+                StartCoroutine(WaitForPushRoutine());
+            }
         }
 
         private IEnumerator StepRoutine(Vector2Int from, Vector2Int to) {
             isMoving = true;
 
-            Vector3 startPos = levelManager.CellToWorld(from.x, from.y);
+            Vector3 startPos = transform.position;
             Vector3 endPos = levelManager.CellToWorld(to.x, to.y);
-
-            // Keep the Y offset from the player
-            startPos.y = transform.position.y;
-            endPos.y = transform.position.y;
+            endPos.y = startPos.y; // Keep Y offset
 
             float t = 0f;
             while (t < 1f) {
@@ -89,6 +82,12 @@ namespace ZoombieBoy.Core {
             }
 
             transform.position = endPos;
+            isMoving = false;
+        }
+
+        private IEnumerator WaitForPushRoutine() {
+            isMoving = true; // Lock input for the duration of the push
+            yield return new WaitForSeconds(stepDuration);
             isMoving = false;
         }
     }

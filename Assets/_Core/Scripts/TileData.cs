@@ -1,7 +1,7 @@
 using UnityEngine;
 
 namespace ZoombieBoy.Core {
-    public enum TileType { Floor, Wall, Water, PortableItem }
+    public enum TileType { Floor, Wall, Water, PortableItem, PushableItem }
     public enum MapLayer { Scenario, Object }
 
     [CreateAssetMenu(fileName = "NewTileData", menuName = "Puzzle/Tile Data")]
@@ -17,6 +17,9 @@ namespace ZoombieBoy.Core {
 
         [Header("Portable Item Settings")]
         public bool placeableInWater;
+
+        [Header("Pushable Settings")]
+        public bool isPushable;
 
         [Header("Visuals")]
         public GameObject prefab;

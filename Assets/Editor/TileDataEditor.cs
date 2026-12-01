@@ -29,6 +29,7 @@ public class TileDataEditor : Editor {
         } else if (tile.mapLayer == MapLayer.Object) {
             EditorGUILayout.LabelField("Object Settings", EditorStyles.boldLabel);
             EditorGUILayout.PropertyField(serializedObject.FindProperty("placeableInWater"));
+            EditorGUILayout.PropertyField(serializedObject.FindProperty("isPushable"));
         }
 
         EditorGUILayout.Space();
