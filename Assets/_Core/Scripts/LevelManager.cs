@@ -112,27 +112,23 @@ namespace ZoombieBoy.Core {
         public MoveResult TryMove(Vector2Int from, Vector2Int to) {
             if (to.x < 0 || to.x >= mapData.Rows || to.y < 0 || to.y >= mapData.Columns) return MoveResult.Blocked;
 
-            TileData targetScen = runtimeScenario[to.x, to.y];
+            // Use the centralized IsWalkable logic to check scenario and objects (including water + walkway)
+            if (!IsWalkable(to.x, to.y)) return MoveResult.Blocked;
+
             TileData targetObj = runtimeObjects[to.x, to.y];
 
-            // 1. Check scenario (cannot walk into walls, water, or empty space)
-            if (targetScen == null || targetScen.block) return MoveResult.Blocked;
+            // If it's pushable, try to push it
+            if (targetObj != null && targetObj.isPushable) {
+                Vector2Int pushTo = to + (to - from); // The cell behind the object
 
-            // 2. Check if there's an object in the way
-            if (targetObj != null) {
-                // If it's pushable, try to push it
-                if (targetObj.isPushable) {
-                    Vector2Int pushTo = to + (to - from); // The cell behind the object
-
-                    if (CanPushTo(pushTo)) {
-                        StartCoroutine(PushRoutine(to, pushTo));
-                        return MoveResult.PushOnly; // Tell player to wait, object is moving
-                    }
+                if (CanPushTo(pushTo)) {
+                    StartCoroutine(PushRoutine(to, pushTo));
+                    return MoveResult.PushOnly;
                 }
-                return MoveResult.Blocked; // Object is blocking and cannot be pushed
+                return MoveResult.Blocked;
             }
 
-            return MoveResult.Walk; // Path is clear
+            return MoveResult.Walk; // Path is clear (or has a walkway)
         }
 
         private bool CanPushTo(Vector2Int pos) {
@@ -141,8 +137,13 @@ namespace ZoombieBoy.Core {
             TileData scen = runtimeScenario[pos.x, pos.y];
             TileData obj = runtimeObjects[pos.x, pos.y];
 
-            // Can only push onto clear, non-blocking floor
-            if (scen == null || scen.block) return false;
+            // Can only push onto clear, non-blocking floor (unless there's a walkway)
+            if (scen == null) return false;
+
+            // If the destination has water, we can only push there if the item we are pushing has walkway
+            if (scen.type == TileType.Water) return false; // (Or allow it if the box itself is a walkway)
+
+            if (scen.block) return false;
             if (obj != null) return false;
 
             return true;
@@ -187,7 +188,6 @@ namespace ZoombieBoy.Core {
 
             if (carriedItem == null) {
                 // --- PICK UP LOGIC ---
-                // Can only pick up PortableItems that are not meant to be pushed
                 if (targetObj != null && targetObj.type == TileType.PortableItem && !targetObj.isPushable) {
                     carriedItem = targetObj;
                     runtimeObjects[targetPos.x, targetPos.y] = null;
@@ -249,7 +249,15 @@ namespace ZoombieBoy.Core {
             TileData scen = runtimeScenario[row, col];
             TileData obj = runtimeObjects[row, col];
 
+            // 1. Check if there is a walkway object over water. If so, we can walk.
+            if (obj != null && obj.walkway && scen != null && scen.type == TileType.Water) {
+                return true;
+            }
+
+            // 2. Check scenario
             if (scen == null || scen.block) return false;
+
+            // 3. Check object
             if (obj != null && obj.block) return false;
 
             return true;

@@ -17,6 +17,7 @@ namespace ZoombieBoy.Core {
 
         [Header("Portable Item Settings")]
         public bool placeableInWater;
+        public bool walkway; // If placed in water, It does allow walking
 
         [Header("Pushable Settings")]
         public bool isPushable;
