@@ -25,6 +25,7 @@ namespace ZoombieBoy.Core {
 
             Vector2Int dir = Vector2Int.zero;
 
+            // Read Movement Input
             if (keyboard.wKey.wasPressedThisFrame || keyboard.upArrowKey.wasPressedThisFrame)
                 dir = new Vector2Int(-1, 0);
             else if (keyboard.sKey.wasPressedThisFrame || keyboard.downArrowKey.wasPressedThisFrame)
@@ -40,6 +41,7 @@ namespace ZoombieBoy.Core {
                 TryStep();
             }
 
+            // Read Interact Input
             if (keyboard.spaceKey.wasPressedThisFrame || keyboard.enterKey.wasPressedThisFrame) {
                 OnInteract();
             }
@@ -83,12 +85,18 @@ namespace ZoombieBoy.Core {
 
             transform.position = endPos;
             isMoving = false;
+
+            // Notify LevelManager that the player has arrived at the new cell
+            levelManager.OnPlayerMoved(to);
         }
 
         private IEnumerator WaitForPushRoutine() {
-            isMoving = true; // Lock input for the duration of the push
+            isMoving = true;
             yield return new WaitForSeconds(stepDuration);
             isMoving = false;
+
+            // Note: We do NOT call levelManager.OnPlayerMoved() here because the player 
+            // did not actually change cells (they just pushed a block from a distance).
         }
     }
 }

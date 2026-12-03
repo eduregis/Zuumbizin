@@ -1,5 +1,6 @@
 using System.Collections;
 using UnityEngine;
+using UnityEngine.Events;
 
 namespace ZoombieBoy.Core {
     public enum MoveResult {
@@ -17,6 +18,9 @@ namespace ZoombieBoy.Core {
         [Header("Grid")]
         [SerializeField] private float cellSize = 1f;
         [SerializeField] private float playerYOffset = 0.05f;
+
+        [Header("Events")]
+        public UnityEvent OnGoalReached; // Event fired when player steps on a Goal
 
         // Runtime Grid Data (Copied from MapData to avoid modifying the SO at runtime)
         private TileData[,] runtimeScenario;
@@ -108,27 +112,38 @@ namespace ZoombieBoy.Core {
             }
         }
 
+        // Called by GridMovement when a step is completed
+        public void OnPlayerMoved(Vector2Int playerPos) {
+            TileData scen = runtimeScenario[playerPos.x, playerPos.y];
+
+            // If the scenario tile is a Goal, trigger the event
+            if (scen != null && scen.type == TileType.Goal) {
+                OnGoalReached?.Invoke();
+            }
+        }
+
         // Called by GridMovement to validate movement and handle pushing
         public MoveResult TryMove(Vector2Int from, Vector2Int to) {
             if (to.x < 0 || to.x >= mapData.Rows || to.y < 0 || to.y >= mapData.Columns) return MoveResult.Blocked;
 
-            // Use the centralized IsWalkable logic to check scenario and objects (including water + walkway)
-            if (!IsWalkable(to.x, to.y)) return MoveResult.Blocked;
-
+            // 1. FIRST, check if there is a pushable object in the target cell.
             TileData targetObj = runtimeObjects[to.x, to.y];
 
-            // If it's pushable, try to push it
             if (targetObj != null && targetObj.isPushable) {
-                Vector2Int pushTo = to + (to - from); // The cell behind the object
+                // If it's pushable, calculate where it would go
+                Vector2Int pushTo = to + (to - from);
 
                 if (CanPushTo(pushTo)) {
                     StartCoroutine(PushRoutine(to, pushTo));
-                    return MoveResult.PushOnly;
+                    return MoveResult.PushOnly; // Player doesn't move, but block does
                 }
-                return MoveResult.Blocked;
+                return MoveResult.Blocked; // Block cannot be pushed (wall or another box behind it)
             }
 
-            return MoveResult.Walk; // Path is clear (or has a walkway)
+            // 2. If there's no pushable object, then we check if the cell is walkable (scenario checks, water, etc.)
+            if (!IsWalkable(to.x, to.y)) return MoveResult.Blocked;
+
+            return MoveResult.Walk;
         }
 
         private bool CanPushTo(Vector2Int pos) {
@@ -137,14 +152,15 @@ namespace ZoombieBoy.Core {
             TileData scen = runtimeScenario[pos.x, pos.y];
             TileData obj = runtimeObjects[pos.x, pos.y];
 
-            // Can only push onto clear, non-blocking floor (unless there's a walkway)
-            if (scen == null) return false;
+            // Cannot push outside the map, into walls, or into empty spaces
+            if (scen == null || scen.block) return false;
 
-            // If the destination has water, we can only push there if the item we are pushing has walkway
-            if (scen.type == TileType.Water) return false; // (Or allow it if the box itself is a walkway)
-
-            if (scen.block) return false;
+            // Cannot push into another object
             if (obj != null) return false;
+
+            // Note: The previous "if (scen.type == TileType.Water) return false;" was removed.
+            // This allows pushing blocks into water. If the block has the "walkway" property,
+            // it will act as a bridge (handled in IsWalkable).
 
             return true;
         }
@@ -249,15 +265,15 @@ namespace ZoombieBoy.Core {
             TileData scen = runtimeScenario[row, col];
             TileData obj = runtimeObjects[row, col];
 
-            // 1. Check if there is a walkway object over water. If so, we can walk.
+            // Walkway logic: If object is a walkway over water, it becomes walkable
             if (obj != null && obj.walkway && scen != null && scen.type == TileType.Water) {
                 return true;
             }
 
-            // 2. Check scenario
+            // Check scenario (cannot walk into walls or empty space)
             if (scen == null || scen.block) return false;
 
-            // 3. Check object
+            // Check object (cannot walk through blocking objects)
             if (obj != null && obj.block) return false;
 
             return true;

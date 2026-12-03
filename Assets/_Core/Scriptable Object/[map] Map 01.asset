@@ -16,6 +16,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 3e9ae78569f7d424ba2fafa4ce03d9ba, type: 2}
   - {fileID: 11400000, guid: f80dc576e571c404ab60c7b4c7e4d791, type: 2}
   - {fileID: 11400000, guid: 6ad3b866d1b741e4c91b2daa6e617998, type: 2}
+  - {fileID: 11400000, guid: 4522c1a131cbe87448c542b08b63ff96, type: 2}
   objectPalette:
   - {fileID: 11400000, guid: dfb13f183945db949a77e1cc699c918f, type: 2}
   - {fileID: 11400000, guid: 1e6314c31dcbba743b5641cf73aed296, type: 2}
@@ -26,21 +27,25 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 3e9ae78569f7d424ba2fafa4ce03d9ba, type: 2}
   - {fileID: 11400000, guid: 6ad3b866d1b741e4c91b2daa6e617998, type: 2}
   - {fileID: 0}
+  - {fileID: 0}
   - {fileID: 11400000, guid: 3e9ae78569f7d424ba2fafa4ce03d9ba, type: 2}
   - {fileID: 11400000, guid: 3e9ae78569f7d424ba2fafa4ce03d9ba, type: 2}
   - {fileID: 11400000, guid: 3e9ae78569f7d424ba2fafa4ce03d9ba, type: 2}
   - {fileID: 11400000, guid: 3e9ae78569f7d424ba2fafa4ce03d9ba, type: 2}
   - {fileID: 11400000, guid: 6ad3b866d1b741e4c91b2daa6e617998, type: 2}
+  - {fileID: 0}
   - {fileID: 11400000, guid: f80dc576e571c404ab60c7b4c7e4d791, type: 2}
   - {fileID: 11400000, guid: 3e9ae78569f7d424ba2fafa4ce03d9ba, type: 2}
   - {fileID: 11400000, guid: 3e9ae78569f7d424ba2fafa4ce03d9ba, type: 2}
   - {fileID: 11400000, guid: 3e9ae78569f7d424ba2fafa4ce03d9ba, type: 2}
   - {fileID: 11400000, guid: 3e9ae78569f7d424ba2fafa4ce03d9ba, type: 2}
+  - {fileID: 11400000, guid: 4522c1a131cbe87448c542b08b63ff96, type: 2}
   - {fileID: 11400000, guid: f80dc576e571c404ab60c7b4c7e4d791, type: 2}
   - {fileID: 11400000, guid: 3e9ae78569f7d424ba2fafa4ce03d9ba, type: 2}
   - {fileID: 11400000, guid: 3e9ae78569f7d424ba2fafa4ce03d9ba, type: 2}
   - {fileID: 11400000, guid: 3e9ae78569f7d424ba2fafa4ce03d9ba, type: 2}
   - {fileID: 11400000, guid: 6ad3b866d1b741e4c91b2daa6e617998, type: 2}
+  - {fileID: 0}
   objectGrid:
   - {fileID: 0}
   - {fileID: 0}
@@ -54,14 +59,18 @@ MonoBehaviour:
   - {fileID: 0}
   - {fileID: 0}
   - {fileID: 0}
-  - {fileID: 11400000, guid: 1e6314c31dcbba743b5641cf73aed296, type: 2}
-  - {fileID: 0}
-  - {fileID: 0}
   - {fileID: 0}
   - {fileID: 0}
   - {fileID: 11400000, guid: 1e6314c31dcbba743b5641cf73aed296, type: 2}
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 11400000, guid: 1e6314c31dcbba743b5641cf73aed296, type: 2}
+  - {fileID: 0}
   - {fileID: 0}
   - {fileID: 0}
   rows: 4
-  columns: 5
+  columns: 6
   spawnCell: {x: 0, y: 1}
