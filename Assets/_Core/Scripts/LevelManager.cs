@@ -1,6 +1,7 @@
 using System.Collections;
 using UnityEngine;
 using UnityEngine.Events;
+using UnityEngine.Rendering;
 
 namespace ZoombieBoy.Core {
     public enum MoveResult {
@@ -91,17 +92,24 @@ namespace ZoombieBoy.Core {
         private void BuildTileAt(int r, int c) {
             Vector3 pos = CellToWorld(r, c);
 
-            // 1. Draw Default Floor if needed (e.g., under a wall)
+            // 1. Draw Default Floor if needed
             TileData scenario = runtimeScenario[r, c];
             if (scenario != null && scenario.hasFloorBelow && mapData.DefaultFloor != null && mapData.DefaultFloor.prefab != null) {
                 GameObject floor = Instantiate(mapData.DefaultFloor.prefab, pos, mapData.DefaultFloor.prefab.transform.rotation, levelRoot);
                 floor.name = $"DefaultFloor_{r}_{c}";
+                // Push floor slightly back so it's always behind objects
+                floor.transform.position += new Vector3(0, 0, 0.1f);
             }
 
             // 2. Draw Scenario
             if (scenario != null && scenario.prefab != null) {
                 GameObject instance = Instantiate(scenario.prefab, pos, scenario.prefab.transform.rotation, levelRoot);
                 instance.name = $"Scenario_{r}_{c}_{scenario.name}";
+
+                // Floor / Water / Goal should be slightly further back
+                if (scenario.type == TileType.Floor || scenario.type == TileType.Water || scenario.type == TileType.Goal) {
+                    instance.transform.position += new Vector3(0, 0, 0.1f);
+                }
             }
 
             // 3. Draw Object
@@ -232,7 +240,24 @@ namespace ZoombieBoy.Core {
 
             if (carriedItem != null && carriedItem.prefab != null) {
                 carriedItemVisual = Instantiate(carriedItem.prefab, player);
-                carriedItemVisual.transform.localPosition = new Vector3(0, 1.5f, 0); // Carry above head
+
+                Vector3 parentScale = player.lossyScale;
+                carriedItemVisual.transform.localScale = new Vector3(
+                    1f / parentScale.x,
+                    1f / parentScale.y,
+                    1f / parentScale.z
+                );
+                float targetHeight = 1.5f;
+                carriedItemVisual.transform.localPosition = new Vector3(
+                    0,
+                    targetHeight / parentScale.y,
+                    -0.1f / parentScale.z
+                );
+
+                var sortingGroup = carriedItemVisual.GetComponent<SortingGroup>();
+                if (sortingGroup == null) sortingGroup = carriedItemVisual.AddComponent<SortingGroup>();
+
+                sortingGroup.sortingOrder = 2;
             }
         }
 

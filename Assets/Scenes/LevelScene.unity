@@ -475,7 +475,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ZoombieBoy.Core.CameraBackground
   skyboxSprite: {fileID: 21300000, guid: 0fe069e67d599fa4a8ecbf4dd769de01, type: 3}
-  backgroundSprite: {fileID: 21300000, guid: 355b5bec17cf932479f2da258ec81335, type: 3}
+  backgroundSprite: {fileID: 21300000, guid: fefa1ae929cdbf443a99f5cbf7901f80, type: 3}
   skyboxDistance: 50
   backgroundDistance: 20
   sortingLayer: Default

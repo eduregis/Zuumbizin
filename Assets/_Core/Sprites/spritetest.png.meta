@@ -48,7 +48,7 @@ TextureImporter:
   spriteMeshType: 1
   alignment: 0
   spritePivot: {x: 0.5, y: 0.5}
-  spritePixelsToUnits: 64
+  spritePixelsToUnits: 128
   spriteBorder: {x: 0, y: 0, z: 0, w: 0}
   spriteGenerateFallbackPhysicsShape: 1
   alphaUsage: 1
@@ -128,7 +128,7 @@ TextureImporter:
         serializedVersion: 2
         x: 0
         y: 0
-        width: 1971
+        width: 1920
         height: 1471
       alignment: 7
       pivot: {x: 0.5, y: 0}
@@ -148,9 +148,9 @@ TextureImporter:
       name: spritetest_1
       rect:
         serializedVersion: 2
-        x: 1971
+        x: 1920
         y: 0
-        width: 1971
+        width: 1920
         height: 1471
       alignment: 7
       pivot: {x: 0.5, y: 0}
@@ -170,9 +170,9 @@ TextureImporter:
       name: spritetest_2
       rect:
         serializedVersion: 2
-        x: 3942
+        x: 3840
         y: 0
-        width: 1971
+        width: 1920
         height: 1471
       alignment: 7
       pivot: {x: 0.5, y: 0}
@@ -192,9 +192,9 @@ TextureImporter:
       name: spritetest_3
       rect:
         serializedVersion: 2
-        x: 5913
+        x: 5760
         y: 0
-        width: 1971
+        width: 1920
         height: 1471
       alignment: 7
       pivot: {x: 0.5, y: 0}
@@ -214,9 +214,9 @@ TextureImporter:
       name: spritetest_4
       rect:
         serializedVersion: 2
-        x: 7884
+        x: 7680
         y: 0
-        width: 1971
+        width: 1920
         height: 1471
       alignment: 7
       pivot: {x: 0.5, y: 0}
@@ -246,7 +246,7 @@ TextureImporter:
     spriteCustomMetadata:
       entries:
       - key: SpriteEditor.SliceSettings
-        value: '{"sliceOnImport":false,"gridCellCount":{"x":5.0,"y":1.0},"gridSpriteSize":{"x":1971.0,"y":1471.0},"gridSpriteOffset":{"x":0.0,"y":0.0},"gridSpritePadding":{"x":0.0,"y":0.0},"pivot":{"x":0.5,"y":0.0},"pivotPixels":{"x":0.0,"y":0.0},"autoSlicingMethod":0,"spriteAlignment":7,"pivotUnitMode":0,"slicingType":2,"keepEmptyRects":false,"isAlternate":false}'
+        value: '{"sliceOnImport":false,"gridCellCount":{"x":1.0,"y":1.0},"gridSpriteSize":{"x":1920.0,"y":1471.0},"gridSpriteOffset":{"x":0.0,"y":0.0},"gridSpritePadding":{"x":0.0,"y":0.0},"pivot":{"x":0.5,"y":0.0},"pivotPixels":{"x":0.0,"y":0.0},"autoSlicingMethod":0,"spriteAlignment":7,"pivotUnitMode":0,"slicingType":1,"keepEmptyRects":false,"isAlternate":false}'
     nameFileIdTable:
       spritetest_0: 468111895
       spritetest_1: -1652822943
