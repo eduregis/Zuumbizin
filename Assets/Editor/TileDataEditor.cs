@@ -30,6 +30,11 @@ public class TileDataEditor : Editor {
             EditorGUILayout.LabelField("Object Settings", EditorStyles.boldLabel);
             EditorGUILayout.PropertyField(serializedObject.FindProperty("placeableInWater"));
             EditorGUILayout.PropertyField(serializedObject.FindProperty("isPushable"));
+            
+            // Show walkway only if it can be placed in water
+            if (tile.placeableInWater) {
+                EditorGUILayout.PropertyField(serializedObject.FindProperty("walkway"));
+            }
         }
 
         EditorGUILayout.Space();

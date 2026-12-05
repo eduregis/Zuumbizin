@@ -1,0 +1,42 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 77b91acbc5dd6844e8e8cc5e98fde4b0, type: 3}
+  m_Name: '[map] Map 02'
+  m_EditorClassIdentifier: Assembly-CSharp::ZoombieBoy.Core.MapData
+  scenarioPalette:
+  - {fileID: 11400000, guid: 3e9ae78569f7d424ba2fafa4ce03d9ba, type: 2}
+  objectPalette: []
+  defaultFloor: {fileID: 0}
+  scenarioGrid:
+  - {fileID: 11400000, guid: 3e9ae78569f7d424ba2fafa4ce03d9ba, type: 2}
+  - {fileID: 11400000, guid: 3e9ae78569f7d424ba2fafa4ce03d9ba, type: 2}
+  - {fileID: 11400000, guid: 3e9ae78569f7d424ba2fafa4ce03d9ba, type: 2}
+  - {fileID: 11400000, guid: 3e9ae78569f7d424ba2fafa4ce03d9ba, type: 2}
+  - {fileID: 11400000, guid: 3e9ae78569f7d424ba2fafa4ce03d9ba, type: 2}
+  - {fileID: 11400000, guid: 3e9ae78569f7d424ba2fafa4ce03d9ba, type: 2}
+  - {fileID: 11400000, guid: 3e9ae78569f7d424ba2fafa4ce03d9ba, type: 2}
+  - {fileID: 11400000, guid: 3e9ae78569f7d424ba2fafa4ce03d9ba, type: 2}
+  - {fileID: 11400000, guid: 3e9ae78569f7d424ba2fafa4ce03d9ba, type: 2}
+  objectGrid:
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
+  rows: 3
+  columns: 3
+  spawnCell: {x: 0, y: 0}
+  nextStage: {fileID: 0}

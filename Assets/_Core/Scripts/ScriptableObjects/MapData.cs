@@ -25,6 +25,11 @@ namespace ZoombieBoy.Core {
         [Header("Player Spawn")]
         [SerializeField] private Vector2Int spawnCell = Vector2Int.zero;
 
+        [Header("Level Progression")]
+        [Tooltip("The map that will load after completing this one.")]
+        [SerializeField] private MapData nextStage;
+        public MapData NextStage => nextStage;
+
         public int Rows => rows;
         public int Columns => columns;
         public Vector2Int SpawnCell => spawnCell;

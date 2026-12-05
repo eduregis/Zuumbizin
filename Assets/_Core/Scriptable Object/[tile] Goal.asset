@@ -10,14 +10,15 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 636e6656e1c00be4981d29dd7c6e8b6c, type: 3}
-  m_Name: '[tile] Box'
+  m_Name: '[tile] Goal'
   m_EditorClassIdentifier: Assembly-CSharp::ZoombieBoy.Core.TileData
-  type: 3
-  mapLayer: 1
-  block: 1
+  type: 5
+  mapLayer: 0
+  block: 0
   isPlaceableArea: 0
   hasFloorBelow: 0
-  placeableInWater: 1
+  placeableInWater: 0
+  walkway: 0
   isPushable: 0
-  prefab: {fileID: 1002781802433500936, guid: f530cba1ef6b5334db199e5e1dab2cb6, type: 3}
-  icon: {fileID: 21300000, guid: 0a66b38087a120544b4e8207a4656ceb, type: 3}
+  prefab: {fileID: 7423002777680193166, guid: 4e7f8afbcc18f6644bdbfed918184fdb, type: 3}
+  icon: {fileID: 21300000, guid: 03e5ded3f93f91c498956833aaec0529, type: 3}

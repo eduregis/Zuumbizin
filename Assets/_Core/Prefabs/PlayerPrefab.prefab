@@ -10,6 +10,7 @@ GameObject:
   m_Component:
   - component: {fileID: 4488658270186631424}
   - component: {fileID: 371115520474151970}
+  - component: {fileID: 3113306528393163865}
   - component: {fileID: 1612631132955261230}
   m_Layer: 0
   m_Name: PlayerPrefab
@@ -28,8 +29,8 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0.05, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
+  m_LocalScale: {x: 0.1, y: 0.1, z: 0.1}
+  m_ConstrainProportionsScale: 1
   m_Children:
   - {fileID: 2068452632046375646}
   m_Father: {fileID: 0}
@@ -47,6 +48,21 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ZoombieBoy.Core.GridMovement
   stepDuration: 0.18
+  playerAnimator: {fileID: 3113306528393163865}
+--- !u!114 &3113306528393163865
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3918268633682222665}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cd23388f1a00a684d9efdc02d8899aaf, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ZoombieBoy.Core.PlayerAnimator
+  animator: {fileID: 3041624962580027425}
+  spriteRenderer: {fileID: 5440605827168375076}
 --- !u!210 &1612631132955261230
 SortingGroup:
   m_ObjectHideFlags: 0
@@ -57,7 +73,7 @@ SortingGroup:
   m_Enabled: 1
   m_SortingLayerID: 0
   m_SortingLayer: 0
-  m_SortingOrder: 0
+  m_SortingOrder: 1
   m_SortAtRoot: 0
   m_Sort3DAs2D: 0
 --- !u!1 &5815995778746742912
@@ -71,8 +87,9 @@ GameObject:
   - component: {fileID: 2068452632046375646}
   - component: {fileID: 5440605827168375076}
   - component: {fileID: 2536641283608726804}
+  - component: {fileID: 3041624962580027425}
   m_Layer: 0
-  m_Name: Square
+  m_Name: SpriteVisual
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -88,7 +105,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 0.1, y: 0.1, z: 0.1}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 1
   m_Children: []
   m_Father: {fileID: 4488658270186631424}
@@ -147,7 +164,7 @@ SpriteRenderer:
   m_FlipX: 0
   m_FlipY: 0
   m_DrawMode: 0
-  m_Size: {x: 1, y: 1}
+  m_Size: {x: 5.234375, y: 8.21875}
   m_AdaptiveModeThreshold: 0.5
   m_SpriteTileMode: 0
   m_WasSpriteAssigned: 1
@@ -164,3 +181,25 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5c66761dba725474da27ffb62693dd15, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ZoombieBoy.Core.Billboard
+--- !u!95 &3041624962580027425
+Animator:
+  serializedVersion: 7
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5815995778746742912}
+  m_Enabled: 1
+  m_Avatar: {fileID: 0}
+  m_Controller: {fileID: 9100000, guid: c8b3800835f5d194ebda0e35a12b7410, type: 2}
+  m_CullingMode: 0
+  m_UpdateMode: 0
+  m_ApplyRootMotion: 0
+  m_LinearVelocityBlending: 0
+  m_StabilizeFeet: 0
+  m_AnimatePhysics: 0
+  m_WarningMessage: 
+  m_HasTransformHierarchy: 1
+  m_AllowConstantClipSamplingOptimization: 1
+  m_KeepAnimatorStateOnDisable: 0
+  m_WriteDefaultValuesOnDisable: 0

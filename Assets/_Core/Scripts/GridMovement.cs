@@ -7,6 +7,9 @@ namespace ZoombieBoy.Core {
         private LevelManager levelManager;
         [SerializeField] private float stepDuration = 0.18f;
 
+        // NEW: Reference to the animator script
+        [SerializeField] private PlayerAnimator playerAnimator;
+
         private bool isMoving;
         private Vector2Int pendingDirection = Vector2Int.zero;
         private Vector2Int facingDirection = new Vector2Int(1, 0);
@@ -25,6 +28,7 @@ namespace ZoombieBoy.Core {
 
             Vector2Int dir = Vector2Int.zero;
 
+            // Read Movement Input
             if (keyboard.wKey.wasPressedThisFrame || keyboard.upArrowKey.wasPressedThisFrame)
                 dir = new Vector2Int(-1, 0);
             else if (keyboard.sKey.wasPressedThisFrame || keyboard.downArrowKey.wasPressedThisFrame)
@@ -40,6 +44,7 @@ namespace ZoombieBoy.Core {
                 TryStep();
             }
 
+            // Read Interact Input
             if (keyboard.spaceKey.wasPressedThisFrame || keyboard.enterKey.wasPressedThisFrame) {
                 OnInteract();
             }
@@ -70,9 +75,15 @@ namespace ZoombieBoy.Core {
         private IEnumerator StepRoutine(Vector2Int from, Vector2Int to) {
             isMoving = true;
 
+            // Pass the direction of the step
+            if (playerAnimator != null) {
+                Vector2Int moveDir = to - from;
+                playerAnimator.PlayWalk(moveDir);
+            }
+
             Vector3 startPos = transform.position;
             Vector3 endPos = levelManager.CellToWorld(to.x, to.y);
-            endPos.y = startPos.y; // Keep Y offset
+            endPos.y = startPos.y;
 
             float t = 0f;
             while (t < 1f) {
@@ -83,12 +94,29 @@ namespace ZoombieBoy.Core {
 
             transform.position = endPos;
             isMoving = false;
+
+            // Pass the facing direction when stopping
+            if (playerAnimator != null) {
+                playerAnimator.PlayIdle(facingDirection);
+            }
+
+            levelManager.OnPlayerMoved(to);
         }
 
         private IEnumerator WaitForPushRoutine() {
-            isMoving = true; // Lock input for the duration of the push
+            isMoving = true;
+
+            if (playerAnimator != null) {
+                // Play walk animation facing the pushed block
+                playerAnimator.PlayWalk(facingDirection);
+            }
+
             yield return new WaitForSeconds(stepDuration);
             isMoving = false;
+
+            if (playerAnimator != null) {
+                playerAnimator.PlayIdle(facingDirection);
+            }
         }
     }
 }

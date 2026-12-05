@@ -1,5 +1,7 @@
 using System.Collections;
 using UnityEngine;
+using UnityEngine.Events;
+using UnityEngine.Rendering;
 
 namespace ZoombieBoy.Core {
     public enum MoveResult {
@@ -17,6 +19,9 @@ namespace ZoombieBoy.Core {
         [Header("Grid")]
         [SerializeField] private float cellSize = 1f;
         [SerializeField] private float playerYOffset = 0.05f;
+
+        [Header("Events")]
+        public UnityEvent OnGoalReached; // Event fired when player steps on a Goal
 
         // Runtime Grid Data (Copied from MapData to avoid modifying the SO at runtime)
         private TileData[,] runtimeScenario;
@@ -87,17 +92,24 @@ namespace ZoombieBoy.Core {
         private void BuildTileAt(int r, int c) {
             Vector3 pos = CellToWorld(r, c);
 
-            // 1. Draw Default Floor if needed (e.g., under a wall)
+            // 1. Draw Default Floor if needed
             TileData scenario = runtimeScenario[r, c];
             if (scenario != null && scenario.hasFloorBelow && mapData.DefaultFloor != null && mapData.DefaultFloor.prefab != null) {
                 GameObject floor = Instantiate(mapData.DefaultFloor.prefab, pos, mapData.DefaultFloor.prefab.transform.rotation, levelRoot);
                 floor.name = $"DefaultFloor_{r}_{c}";
+                // Push floor slightly back so it's always behind objects
+                floor.transform.position += new Vector3(0, 0, 0.1f);
             }
 
             // 2. Draw Scenario
             if (scenario != null && scenario.prefab != null) {
                 GameObject instance = Instantiate(scenario.prefab, pos, scenario.prefab.transform.rotation, levelRoot);
                 instance.name = $"Scenario_{r}_{c}_{scenario.name}";
+
+                // Floor / Water / Goal should be slightly further back
+                if (scenario.type == TileType.Floor || scenario.type == TileType.Water || scenario.type == TileType.Goal) {
+                    instance.transform.position += new Vector3(0, 0, 0.1f);
+                }
             }
 
             // 3. Draw Object
@@ -108,31 +120,38 @@ namespace ZoombieBoy.Core {
             }
         }
 
+        // Called by GridMovement when a step is completed
+        public void OnPlayerMoved(Vector2Int playerPos) {
+            TileData scen = runtimeScenario[playerPos.x, playerPos.y];
+
+            // If the scenario tile is a Goal, trigger the event
+            if (scen != null && scen.type == TileType.Goal) {
+                OnGoalReached?.Invoke();
+            }
+        }
+
         // Called by GridMovement to validate movement and handle pushing
         public MoveResult TryMove(Vector2Int from, Vector2Int to) {
             if (to.x < 0 || to.x >= mapData.Rows || to.y < 0 || to.y >= mapData.Columns) return MoveResult.Blocked;
 
-            TileData targetScen = runtimeScenario[to.x, to.y];
+            // 1. FIRST, check if there is a pushable object in the target cell.
             TileData targetObj = runtimeObjects[to.x, to.y];
 
-            // 1. Check scenario (cannot walk into walls, water, or empty space)
-            if (targetScen == null || targetScen.block) return MoveResult.Blocked;
+            if (targetObj != null && targetObj.isPushable) {
+                // If it's pushable, calculate where it would go
+                Vector2Int pushTo = to + (to - from);
 
-            // 2. Check if there's an object in the way
-            if (targetObj != null) {
-                // If it's pushable, try to push it
-                if (targetObj.isPushable) {
-                    Vector2Int pushTo = to + (to - from); // The cell behind the object
-
-                    if (CanPushTo(pushTo)) {
-                        StartCoroutine(PushRoutine(to, pushTo));
-                        return MoveResult.PushOnly; // Tell player to wait, object is moving
-                    }
+                if (CanPushTo(pushTo)) {
+                    StartCoroutine(PushRoutine(to, pushTo));
+                    return MoveResult.PushOnly; // Player doesn't move, but block does
                 }
-                return MoveResult.Blocked; // Object is blocking and cannot be pushed
+                return MoveResult.Blocked; // Block cannot be pushed (wall or another box behind it)
             }
 
-            return MoveResult.Walk; // Path is clear
+            // 2. If there's no pushable object, then we check if the cell is walkable (scenario checks, water, etc.)
+            if (!IsWalkable(to.x, to.y)) return MoveResult.Blocked;
+
+            return MoveResult.Walk;
         }
 
         private bool CanPushTo(Vector2Int pos) {
@@ -141,9 +160,15 @@ namespace ZoombieBoy.Core {
             TileData scen = runtimeScenario[pos.x, pos.y];
             TileData obj = runtimeObjects[pos.x, pos.y];
 
-            // Can only push onto clear, non-blocking floor
+            // Cannot push outside the map, into walls, or into empty spaces
             if (scen == null || scen.block) return false;
+
+            // Cannot push into another object
             if (obj != null) return false;
+
+            // Note: The previous "if (scen.type == TileType.Water) return false;" was removed.
+            // This allows pushing blocks into water. If the block has the "walkway" property,
+            // it will act as a bridge (handled in IsWalkable).
 
             return true;
         }
@@ -187,7 +212,6 @@ namespace ZoombieBoy.Core {
 
             if (carriedItem == null) {
                 // --- PICK UP LOGIC ---
-                // Can only pick up PortableItems that are not meant to be pushed
                 if (targetObj != null && targetObj.type == TileType.PortableItem && !targetObj.isPushable) {
                     carriedItem = targetObj;
                     runtimeObjects[targetPos.x, targetPos.y] = null;
@@ -216,7 +240,24 @@ namespace ZoombieBoy.Core {
 
             if (carriedItem != null && carriedItem.prefab != null) {
                 carriedItemVisual = Instantiate(carriedItem.prefab, player);
-                carriedItemVisual.transform.localPosition = new Vector3(0, 1.5f, 0); // Carry above head
+
+                Vector3 parentScale = player.lossyScale;
+                carriedItemVisual.transform.localScale = new Vector3(
+                    1f / parentScale.x,
+                    1f / parentScale.y,
+                    1f / parentScale.z
+                );
+                float targetHeight = 1.5f;
+                carriedItemVisual.transform.localPosition = new Vector3(
+                    0,
+                    targetHeight / parentScale.y,
+                    -0.1f / parentScale.z
+                );
+
+                var sortingGroup = carriedItemVisual.GetComponent<SortingGroup>();
+                if (sortingGroup == null) sortingGroup = carriedItemVisual.AddComponent<SortingGroup>();
+
+                sortingGroup.sortingOrder = 2;
             }
         }
 
@@ -249,10 +290,37 @@ namespace ZoombieBoy.Core {
             TileData scen = runtimeScenario[row, col];
             TileData obj = runtimeObjects[row, col];
 
+            // Walkway logic: If object is a walkway over water, it becomes walkable
+            if (obj != null && obj.walkway && scen != null && scen.type == TileType.Water) {
+                return true;
+            }
+
+            // Check scenario (cannot walk into walls or empty space)
             if (scen == null || scen.block) return false;
+
+            // Check object (cannot walk through blocking objects)
             if (obj != null && obj.block) return false;
 
             return true;
+        }
+
+        public void LoadNextStage(MapData nextStageData) {
+            if (nextStageData == null) {
+                Debug.LogWarning("LevelManager: No next stage provided!");
+                return;
+            }
+
+            mapData = nextStageData;
+            InitializeRuntimeGrid();
+            BuildLevel();
+        }
+
+        public void LoadNextLevel() {
+            if (mapData.NextStage != null) {
+                LoadNextStage(mapData.NextStage);
+            } else {
+                Debug.Log("Fim do jogo! Não há próxima fase.");
+            }
         }
     }
 }

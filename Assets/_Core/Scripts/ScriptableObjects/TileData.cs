@@ -1,7 +1,8 @@
 using UnityEngine;
 
 namespace ZoombieBoy.Core {
-    public enum TileType { Floor, Wall, Water, PortableItem, PushableItem }
+    // Added Goal to the enum
+    public enum TileType { Floor, Wall, Water, PortableItem, PushableItem, Goal }
     public enum MapLayer { Scenario, Object }
 
     [CreateAssetMenu(fileName = "NewTileData", menuName = "Puzzle/Tile Data")]
@@ -13,10 +14,11 @@ namespace ZoombieBoy.Core {
 
         [Header("Scenario Settings")]
         public bool isPlaceableArea = true;
-        public bool hasFloorBelow; // If true, places the Default Floor under this scenario tile
+        public bool hasFloorBelow;
 
         [Header("Portable Item Settings")]
         public bool placeableInWater;
+        public bool walkway;
 
         [Header("Pushable Settings")]
         public bool isPushable;
