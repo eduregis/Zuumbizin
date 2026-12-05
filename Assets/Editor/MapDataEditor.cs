@@ -18,6 +18,9 @@ public class MapDataEditor : Editor {
         // Settings & Palettes
         EditorGUILayout.PropertyField(serializedObject.FindProperty("defaultFloor"), new GUIContent("Default Floor"), true);
         EditorGUILayout.Space();
+        EditorGUILayout.LabelField("Level Progression", EditorStyles.boldLabel);
+        EditorGUILayout.PropertyField(serializedObject.FindProperty("nextStage"), new GUIContent("Next Stage"), true);
+        EditorGUILayout.Space();
         EditorGUILayout.PropertyField(serializedObject.FindProperty("scenarioPalette"), new GUIContent("Scenario Palette"), true);
         EditorGUILayout.PropertyField(serializedObject.FindProperty("objectPalette"), new GUIContent("Object Palette"), true);
         serializedObject.ApplyModifiedProperties();

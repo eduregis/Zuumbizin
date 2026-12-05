@@ -303,5 +303,24 @@ namespace ZoombieBoy.Core {
 
             return true;
         }
+
+        public void LoadNextStage(MapData nextStageData) {
+            if (nextStageData == null) {
+                Debug.LogWarning("LevelManager: No next stage provided!");
+                return;
+            }
+
+            mapData = nextStageData;
+            InitializeRuntimeGrid();
+            BuildLevel();
+        }
+
+        public void LoadNextLevel() {
+            if (mapData.NextStage != null) {
+                LoadNextStage(mapData.NextStage);
+            } else {
+                Debug.Log("Fim do jogo! Não há próxima fase.");
+            }
+        }
     }
 }
